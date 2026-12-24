@@ -150,6 +150,7 @@
 #define STRING_LOADING                "Nahrávám..."
 #define STRING_UNCONNECTED            "Tiskárna není připojena!"
 #define STRING_LISTENING              "TFT v režimu naslouchání!"
+#define STRING_WAITING_HOST           "Waiting for Klipper..."
 
 // Process Info
 #define STRING_INFO                   "Info"

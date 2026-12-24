@@ -150,6 +150,7 @@
 #define STRING_LOADING                "Wczytywanie..."
 #define STRING_UNCONNECTED            "Drukarka nie podłączona!"
 #define STRING_LISTENING              "TFT w trybie pasywnym!"
+#define STRING_WAITING_HOST           "Waiting for Klipper..."
 
 // Process Info
 #define STRING_INFO                   "Informacje"

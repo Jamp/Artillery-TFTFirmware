@@ -30,6 +30,66 @@
 
 static volatile DSTATUS diskStatus[FF_VOLUMES] = {STA_NOINIT, STA_NOINIT};  // Disk status
 
+#ifdef SEMIHOST_SD_DISK
+// Temporary build only: the SD card (DEV_MMC) is a raw FAT image on the debugger host,
+// read and written through ARM semihosting (OpenOCD with "arm semihosting enable").
+// Used to load fonts, icons and config into the SPI flash on boards whose SD and USB are broken.
+// Without a debugger attached, BKPT 0xAB faults: never ship this build.
+#define SEMIHOST_SYS_OPEN  0x01
+#define SEMIHOST_SYS_WRITE 0x05
+#define SEMIHOST_SYS_READ  0x06
+#define SEMIHOST_SYS_SEEK  0x0A
+#define SEMIHOST_MODE_READ_WRITE_BINARY 3  // "r+b"
+#define SEMIHOST_IMAGE_PATH "sd-image.img"
+#define SECTOR_SIZE 512
+
+static int32_t semihostImageHandle = -1;
+
+static int32_t semihostCall(uint32_t operation, const void * parameters)
+{
+  register uint32_t r0 __asm__("r0") = operation;
+  register const void * r1 __asm__("r1") = parameters;
+
+  __asm__ volatile("bkpt 0xAB" : "+r"(r0) : "r"(r1) : "memory");
+
+  return (int32_t)r0;
+}
+
+static bool semihostImageOpen(void)
+{
+  if (semihostImageHandle >= 0)
+    return true;
+
+  const uint32_t openParameters[3] = {(uint32_t)SEMIHOST_IMAGE_PATH, SEMIHOST_MODE_READ_WRITE_BINARY, sizeof(SEMIHOST_IMAGE_PATH) - 1};
+
+  semihostImageHandle = semihostCall(SEMIHOST_SYS_OPEN, openParameters);
+
+  return semihostImageHandle >= 0;
+}
+
+static bool semihostImageSeek(LBA_t sector)
+{
+  const uint32_t seekParameters[2] = {(uint32_t)semihostImageHandle, sector * SECTOR_SIZE};
+
+  return semihostCall(SEMIHOST_SYS_SEEK, seekParameters) == 0;
+}
+
+// SYS_READ and SYS_WRITE return the number of bytes NOT transferred: 0 means complete
+static bool semihostImageRead(BYTE * buff, LBA_t sector, UINT count)
+{
+  const uint32_t readParameters[3] = {(uint32_t)semihostImageHandle, (uint32_t)buff, count * SECTOR_SIZE};
+
+  return semihostImageSeek(sector) && semihostCall(SEMIHOST_SYS_READ, readParameters) == 0;
+}
+
+static bool semihostImageWrite(const BYTE * buff, LBA_t sector, UINT count)
+{
+  const uint32_t writeParameters[3] = {(uint32_t)semihostImageHandle, (uint32_t)buff, count * SECTOR_SIZE};
+
+  return semihostImageSeek(sector) && semihostCall(SEMIHOST_SYS_WRITE, writeParameters) == 0;
+}
+#endif
+
 /*-----------------------------------------------------------------------*/
 /* Get Drive Status                                                      */
 /*-----------------------------------------------------------------------*/
@@ -60,7 +120,11 @@ DSTATUS disk_initialize(
   switch (pdrv)
   {
     case DEV_MMC:
-      if (SD_Init() == 0)
+      #ifdef SEMIHOST_SD_DISK
+        if (semihostImageOpen())
+      #else
+        if (SD_Init() == 0)
+      #endif
       {
         diskStatus[pdrv] &= ~STA_NOINIT;
       }
@@ -124,9 +188,13 @@ DRESULT disk_read(
     switch (pdrv)
     {
       case DEV_MMC:
-        if (SD_ReadDisk(buff, sector, count) == 0)  // No read error
-          return RES_OK;
-        break;
+        #ifdef SEMIHOST_SD_DISK
+          return semihostImageRead(buff, sector, count) ? RES_OK : RES_ERROR;
+        #else
+          if (SD_ReadDisk(buff, sector, count) == 0)  // No read error
+            return RES_OK;
+          break;
+        #endif
 
       case DEV_USB:
         if (USBH_UDISK_Read(buff, sector, count) == 0)  // No read error
@@ -165,9 +233,13 @@ DRESULT disk_write(
     switch (pdrv)
     {
       case DEV_MMC:
-        if (SD_WriteDisk((uint8_t *)buff, sector, count) == 0)  // No write error
-          return RES_OK;
-        break;
+        #ifdef SEMIHOST_SD_DISK
+          return semihostImageWrite(buff, sector, count) ? RES_OK : RES_ERROR;
+        #else
+          if (SD_WriteDisk((uint8_t *)buff, sector, count) == 0)  // No write error
+            return RES_OK;
+          break;
+        #endif
 
       case DEV_USB:
         if (USBH_UDISK_Write((uint8_t *)buff, sector, count) == 0)  // No write error

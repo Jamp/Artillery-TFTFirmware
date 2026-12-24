@@ -150,6 +150,7 @@
 #define STRING_LOADING                "Завантаження ..."
 #define STRING_UNCONNECTED            "Принтер не підключено!"
 #define STRING_LISTENING              "TFT in Listening Mode!"
+#define STRING_WAITING_HOST           "Waiting for Klipper..."
 
 // Process Info
 #define STRING_INFO                   "\u0884 Інформація" // Info Sign

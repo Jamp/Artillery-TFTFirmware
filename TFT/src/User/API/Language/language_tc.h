@@ -150,6 +150,7 @@
 #define STRING_LOADING                "讀取中"
 #define STRING_UNCONNECTED            "尚未連線到主機板"
 #define STRING_LISTENING              "TFT in Listening Mode!"
+#define STRING_WAITING_HOST           "Waiting for Klipper..."
 
 // Process Info
 #define STRING_INFO                   "提示" //Info Sign

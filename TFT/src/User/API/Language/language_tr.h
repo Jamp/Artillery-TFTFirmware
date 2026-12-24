@@ -150,6 +150,7 @@
 #define STRING_LOADING                "Yükleniyor..."
 #define STRING_UNCONNECTED            "Yazıcı bağlı değil!"
 #define STRING_LISTENING              "TFT in Listening Mode!"
+#define STRING_WAITING_HOST           "Waiting for Klipper..."
 
 // Process Info
 #define STRING_INFO                   "Bilgi" //Info Sign

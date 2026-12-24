@@ -150,6 +150,7 @@
 #define STRING_LOADING                "Բեռնում է..."
 #define STRING_UNCONNECTED            "Տպիչը կցված չէ"
 #define STRING_LISTENING              "TFT in Listening Mode!"
+#define STRING_WAITING_HOST           "Waiting for Klipper..."
 
 // Process Info
 #define STRING_INFO                   "Info"

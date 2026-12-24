@@ -275,6 +275,13 @@ static inline void hostActionCommands(void)
       }
     }
   }
+  else if (ack_seen(":print_start"))  // print started from remote host (e.g. Moonraker via serial-tft-adapter)
+  {
+    startPrintingFromRemoteHost(NULL);  // start print originated and hosted by remote host and open Printing menu
+
+    // serial-tft-adapter only pushes the "Layer Left" / "Data Left" progress notifications after an M27 S<n> request
+    request_M27(infoSettings.m27_refresh_time);
+  }
   else if (ack_seen(":print_end"))  // print ended from remote host (e.g. OctoPrint etc.)
   {
     endPrint();
@@ -1150,7 +1157,14 @@ void parseAck(void)
       string_start = ack_index;
       infoSetFirmwareVersion(string, string_end - string_start);  // set firmware version
 
-      infoSetMachineType("Artillery Genius Pro", strlen("Artillery Genius Pro"));  // set printer name
+      // serial-tft-adapter sends "MACHINE_TYPE:<Moonraker printer name> KINEMATICS:..."
+      if (ack_seen("MACHINE_TYPE:"))
+      {
+        string = &ack_cache[ack_index];
+        string_start = ack_index;
+        string_end = ack_seen(" KINEMATICS:") ? ack_index - strlen(" KINEMATICS:") : strcspn(ack_cache, "\n");
+        infoSetMachineType(string, string_end - string_start);  // set printer name
+      }
     }
     else if (ack_starts_with("!! Extrude below minimum temp"))
     {

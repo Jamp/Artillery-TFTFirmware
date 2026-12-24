@@ -164,6 +164,10 @@ void InfoHost_Init(bool isConnected)
     resetInfoQueries();
 
     setReminderMsg(LABEL_UNCONNECTED, SYS_STATUS_DISCONNECTED);  // set the no printer attached reminder
+
+    // leave any menu and wait for the host again (see menuWaitHost)
+    infoMenu.cur = 0;
+    REPLACE_MENU(menuWaitHost);
   }
 }
 

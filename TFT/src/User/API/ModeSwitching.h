@@ -11,6 +11,7 @@ extern "C" {
 
 extern bool modeSwitching;
 
+void menuWaitHost(void);
 void Mode_Switch(void);
 void Mode_CheckSwitching(void);
 

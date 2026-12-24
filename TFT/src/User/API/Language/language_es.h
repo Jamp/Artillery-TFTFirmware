@@ -150,6 +150,7 @@
 #define STRING_LOADING                "Cargando..."
 #define STRING_UNCONNECTED            "¡No hay comunicación con impresora!"
 #define STRING_LISTENING              "TFT in Listening Mode!"
+#define STRING_WAITING_HOST           "Esperando a Klipper..."
 
 // Process Info
 #define STRING_INFO                   "Info"

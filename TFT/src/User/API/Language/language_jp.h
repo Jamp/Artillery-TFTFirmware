@@ -150,6 +150,7 @@
 #define STRING_LOADING                "ロッド中..."
 #define STRING_UNCONNECTED            "プリンタが接続されていません!"
 #define STRING_LISTENING              "TFT in Listening Mode!"
+#define STRING_WAITING_HOST           "Waiting for Klipper..."
 
 // Process Info
 #define STRING_INFO                   "情報"

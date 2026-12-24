@@ -150,6 +150,7 @@
 #define STRING_LOADING                "Betöltés..."
 #define STRING_UNCONNECTED            "Nincs nyomtató csatlakoztatva!"
 #define STRING_LISTENING              "TFT figyelő módban!"
+#define STRING_WAITING_HOST           "Waiting for Klipper..."
 
 // Process Info
 #define STRING_INFO                   "Infó"

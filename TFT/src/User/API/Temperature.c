@@ -15,6 +15,13 @@ static uint8_t heat_feedback_waiting = 0;
 
 #define AUTOREPORT_TIMEOUT 3000  // 3 second grace period
 
+// This fork had removed the periodic temperature query of upstream BTT. The TFT only marks the printer
+// as connected after a temperature report, and serial-tft-adapter only reports temperatures on request,
+// so without this query the TFT stays on "Printer not attached" forever.
+#define TEMPERATURE_QUERY_INTERVAL_MS 3000
+
+static uint32_t heat_next_query_time = 0;
+
 // verify that the heater index is valid, and fix the index of multiple in and 1 out tool nozzles
 static uint8_t heaterIndexFix(uint8_t index)
 {
@@ -184,6 +191,12 @@ bool heaterDisplayIsValid(const uint8_t index)
 
 void loopCheckHeater(void)
 {
+  if (OS_GetTimeMs() >= heat_next_query_time && !requestCommandInfoIsRunning())
+  {
+    heat_next_query_time = OS_GetTimeMs() + TEMPERATURE_QUERY_INTERVAL_MS;
+    storeCmd("M105\n");
+  }
+
   for (uint8_t i = 0; i < MAX_HEATER_COUNT; i++)
   {
     if (heater.T[i].waiting && inRange(heater.T[i].current, heater.T[i].target, TEMPERATURE_RANGE))

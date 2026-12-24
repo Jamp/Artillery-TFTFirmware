@@ -150,6 +150,7 @@
 #define STRING_LOADING                "Učitavanje..."
 #define STRING_UNCONNECTED            "Nije priključen pisač!"
 #define STRING_LISTENING              "TFT u Slušajućem Modu!"
+#define STRING_WAITING_HOST           "Waiting for Klipper..."
 
 // Process Info
 #define STRING_INFO                   "Info"

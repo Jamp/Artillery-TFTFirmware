@@ -5,6 +5,29 @@ static bool modeFreshBoot = true;
 
 bool modeSwitching = false;
 
+// shown instead of the home screen (with its "No printer attached!" reminder) until the host answers a
+// temperature query: on boot, while the Orange Pi boots, and after the host disconnects (InfoHost_Init(false),
+// e.g. serial-tft-adapter sends "Reset Software" when Klipper restarts or Moonraker stops)
+void menuWaitHost(void)
+{
+  GUI_Clear(infoSettings.bg_color);
+  GUI_SetColor(infoSettings.font_color);
+  GUI_DispStringCenter(LCD_WIDTH / 2, (LCD_HEIGHT - BYTE_HEIGHT) / 2, LABEL_WAITING_HOST);
+
+  while (MENU_IS(menuWaitHost))
+  {
+    if (infoHost.connected)
+    {
+      if (infoSettings.status_screen == 1)  // if Status Screen menu is selected
+        REPLACE_MENU(menuStatus);
+      else
+        REPLACE_MENU(menuMain);  // classic UI
+    }
+
+    loopProcess();
+  }
+}
+
 // change UI mode
 void Mode_Switch(void)
 {
@@ -22,10 +45,7 @@ void Mode_Switch(void)
       // process needed by parseAck() function to establish the connection
       initMachineSettings();
 
-      if (infoSettings.status_screen == 1)  // if Status Screen menu is selected
-        REPLACE_MENU(menuStatus);  // status screen as default home screen on boot
-      else
-        REPLACE_MENU(menuMain);  // classic UI
+      REPLACE_MENU(menuWaitHost);  // home screen is opened once Klipper answers (see menuWaitHost)
 
       #ifdef SHOW_BTT_BOOTSCREEN
         if (modeFreshBoot)
