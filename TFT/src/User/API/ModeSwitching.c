@@ -5,18 +5,156 @@ static bool modeFreshBoot = true;
 
 bool modeSwitching = false;
 
+#define KLIPPER_STATE_MSG_MAX_LEN 100
+#define KLIPPER_SILENCE_TIMEOUT   15000  // ms without any heartbeat before the host is considered lost
+
+typedef enum
+{
+  KLIPPER_STATE_UNKNOWN = 0,  // no "//klipper_state:" line received (e.g. adapter without heartbeat)
+  KLIPPER_STATE_STARTUP,
+  KLIPPER_STATE_READY,
+  KLIPPER_STATE_SHUTDOWN,
+  KLIPPER_STATE_ERROR,
+  KLIPPER_STATE_DISCONNECTED,
+} KLIPPER_STATE;
+
+static const char * const klipperStateNames[] = {"", "startup", "ready", "shutdown", "error", "disconnected"};
+
+static struct
+{
+  KLIPPER_STATE state;
+  char message[KLIPPER_STATE_MSG_MAX_LEN + 1];
+  bool heartbeatSeen;          // silence detection is enabled only for adapters sending the heartbeat
+  uint32_t heartbeatTimestamp;
+  uint16_t changeCount;        // incremented on each state/message change to trigger the redraw
+} klipper;
+
+// parse "<state>" or "<state>:<message>" (the text after "//klipper_state:"), ignoring malformed lines
+void klipperStateParse(const char * stateLine)
+{
+  size_t stateLen = strcspn(stateLine, ":\r\n");
+  KLIPPER_STATE newState = KLIPPER_STATE_UNKNOWN;
+
+  for (uint8_t i = KLIPPER_STATE_STARTUP; i < COUNT(klipperStateNames); i++)
+  {
+    if (strlen(klipperStateNames[i]) == stateLen && strncmp(stateLine, klipperStateNames[i], stateLen) == 0)
+      newState = (KLIPPER_STATE)i;
+  }
+
+  if (newState == KLIPPER_STATE_UNKNOWN)
+    return;
+
+  char newMessage[KLIPPER_STATE_MSG_MAX_LEN + 1] = "";
+
+  if (stateLine[stateLen] == ':')
+  {
+    const char * message = stateLine + stateLen + 1;
+
+    strncpy_no_pad(newMessage, message, MIN(strcspn(message, "\r\n"), KLIPPER_STATE_MSG_MAX_LEN) + 1);
+  }
+
+  klipper.heartbeatSeen = true;
+  klipper.heartbeatTimestamp = OS_GetTimeMs();
+
+  if (newState != klipper.state || strcmp(newMessage, klipper.message) != 0)
+  {
+    klipper.state = newState;
+    strcpy(klipper.message, newMessage);
+    klipper.changeCount++;
+  }
+}
+
+static bool klipperIsBlockingUI(void)
+{
+  return klipper.state != KLIPPER_STATE_UNKNOWN && klipper.state != KLIPPER_STATE_READY;
+}
+
+void loopCheckKlipperState(void)
+{
+  if (klipper.heartbeatSeen && infoHost.connected && OS_GetTimeMs() - klipper.heartbeatTimestamp > KLIPPER_SILENCE_TIMEOUT)
+  {
+    // same handling as a "Reset Software" notification
+    klipper.state = KLIPPER_STATE_DISCONNECTED;
+    klipper.message[0] = '\0';
+    klipper.changeCount++;
+    InfoHost_Init(false);
+    initMachineSettings();
+  }
+
+  if (klipperIsBlockingUI() && MENU_IS_NOT(menuWaitHost))
+  {
+    infoMenu.cur = 0;
+    REPLACE_MENU(menuWaitHost);
+  }
+}
+
+static bool klipperCanRestart(void)
+{
+  return klipper.state == KLIPPER_STATE_SHUTDOWN || klipper.state == KLIPPER_STATE_ERROR;
+}
+
+static void waitHostDraw(const BUTTON * restartButton)
+{
+  const int16_t titleY = (LCD_HEIGHT - BYTE_HEIGHT) / 2 - BYTE_HEIGHT * 2;
+
+  GUI_Clear(infoSettings.bg_color);
+  GUI_SetColor(infoSettings.font_color);
+
+  switch (klipper.state)
+  {
+    case KLIPPER_STATE_STARTUP:
+      GUI_DispStringCenter(LCD_WIDTH / 2, titleY, LABEL_KLIPPER_STARTING);
+      break;
+
+    case KLIPPER_STATE_SHUTDOWN:
+      GUI_DispStringCenter(LCD_WIDTH / 2, titleY, LABEL_KLIPPER_SHUTDOWN);
+      break;
+
+    case KLIPPER_STATE_ERROR:
+      GUI_DispStringCenter(LCD_WIDTH / 2, titleY, LABEL_KLIPPER_ERROR);
+      break;
+
+    default:
+      GUI_DispStringCenter(LCD_WIDTH / 2, titleY, LABEL_WAITING_HOST);
+      break;
+  }
+
+  if (klipper.message[0] != '\0')
+    GUI_DispStringInRect(BYTE_WIDTH, titleY + BYTE_HEIGHT * 2, LCD_WIDTH - BYTE_WIDTH, restartButton->rect.y0 - BYTE_HEIGHT,
+                         (uint8_t *)klipper.message);
+
+  if (klipperCanRestart())
+    GUI_DrawButton(restartButton, 0);
+}
+
 // shown instead of the home screen (with its "No printer attached!" reminder) until the host answers a
-// temperature query: on boot, while the Orange Pi boots, and after the host disconnects (InfoHost_Init(false),
+// temperature query and Klipper (if reported by serial-tft-adapter) is ready: on boot, while the Orange Pi
+// boots, while Klipper is starting/shut down/in error and after the host disconnects (InfoHost_Init(false),
 // e.g. serial-tft-adapter sends "Reset Software" when Klipper restarts or Moonraker stops)
 void menuWaitHost(void)
 {
-  GUI_Clear(infoSettings.bg_color);
-  GUI_SetColor(infoSettings.font_color);
-  GUI_DispStringCenter(LCD_WIDTH / 2, (LCD_HEIGHT - BYTE_HEIGHT) / 2, LABEL_WAITING_HOST);
+  static const GUI_RECT restartRect = {LCD_WIDTH / 2 - 90, LCD_HEIGHT - SPACE_Y - 5 - POPUP_BUTTON_HEIGHT,
+                                       LCD_WIDTH / 2 + 90, LCD_HEIGHT - SPACE_Y - 5};
+  static char restartText[MAX_LANG_LABEL_LENGTH];
+  const BUTTON restartButton = {restartRect, (uint8_t *)restartText, 5, 1, DARKGREEN, DARKGREEN, MAT_LOWWHITE, DARKGREEN, WHITE, DARKGREEN};
+  uint16_t drawnChangeCount = klipper.changeCount;
+
+  loadLabelText((uint8_t *)restartText, LABEL_RESTART_KLIPPER);
+  TS_ReDrawIcon = NULL;
+  waitHostDraw(&restartButton);
 
   while (MENU_IS(menuWaitHost))
   {
-    if (infoHost.connected)
+    if (drawnChangeCount != klipper.changeCount)
+    {
+      drawnChangeCount = klipper.changeCount;
+      waitHostDraw(&restartButton);
+    }
+
+    if (klipperCanRestart() && KEY_GetValue(1, &restartRect) == 0)
+      storeCmd("FIRMWARE_RESTART\n");
+
+    if (infoHost.connected && !klipperIsBlockingUI())
     {
       if (infoSettings.status_screen == 1)  // if Status Screen menu is selected
         REPLACE_MENU(menuStatus);

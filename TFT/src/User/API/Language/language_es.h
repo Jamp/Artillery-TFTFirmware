@@ -151,6 +151,10 @@
 #define STRING_UNCONNECTED            "¡No hay comunicación con impresora!"
 #define STRING_LISTENING              "TFT in Listening Mode!"
 #define STRING_WAITING_HOST           "Esperando a Klipper..."
+#define STRING_KLIPPER_STARTING      "Iniciando Klipper..."
+#define STRING_KLIPPER_SHUTDOWN      "Klipper detenido"
+#define STRING_KLIPPER_ERROR         "Error de Klipper"
+#define STRING_RESTART_KLIPPER       "Reiniciar Klipper"
 
 // Process Info
 #define STRING_INFO                   "Info"

@@ -151,6 +151,10 @@
 #define STRING_UNCONNECTED            "Tlačiareň odpojená!"
 #define STRING_LISTENING              "TFT in Listening Mode!"
 #define STRING_WAITING_HOST           "Waiting for Klipper..."
+#define STRING_KLIPPER_STARTING      "Klipper starting..."
+#define STRING_KLIPPER_SHUTDOWN      "Klipper stopped"
+#define STRING_KLIPPER_ERROR         "Klipper error"
+#define STRING_RESTART_KLIPPER       "Restart Klipper"
 
 // Process Info
 #define STRING_INFO                   "Info"

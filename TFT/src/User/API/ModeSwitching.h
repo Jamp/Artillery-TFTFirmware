@@ -11,6 +11,8 @@ extern "C" {
 
 extern bool modeSwitching;
 
+void klipperStateParse(const char * stateLine);  // parse the text after "//klipper_state:"
+void loopCheckKlipperState(void);
 void menuWaitHost(void);
 void Mode_Switch(void);
 void Mode_CheckSwitching(void);

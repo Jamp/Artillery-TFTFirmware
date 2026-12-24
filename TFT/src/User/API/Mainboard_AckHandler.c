@@ -380,6 +380,13 @@ void parseAck(void)
     // TFT to printer connection handling
     //----------------------------------------
 
+    // serial-tft-adapter Klipper state (sent on change and as heartbeat), handled also while disconnected
+    if (ack_starts_with("//klipper_state:"))
+    {
+      klipperStateParse(ack_cache + ack_index);
+      goto parse_end;
+    }
+
     if (infoHost.connected == false)
     {
       // parse error information even though not connected to printer

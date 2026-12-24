@@ -158,6 +158,10 @@ extern "C" {
 #define LANG_KEY_UNCONNECTED            "label_unconnected:"
 #define LANG_KEY_LISTENING              "label_listening:"
 #define LANG_KEY_WAITING_HOST           "label_waiting_host:"
+#define LANG_KEY_KLIPPER_STARTING        "label_klipper_starting:"
+#define LANG_KEY_KLIPPER_SHUTDOWN        "label_klipper_shutdown:"
+#define LANG_KEY_KLIPPER_ERROR           "label_klipper_error:"
+#define LANG_KEY_RESTART_KLIPPER         "label_restart_klipper:"
 
 // Process Info
 #define LANG_KEY_INFO                   "label_info:" //Info Sign

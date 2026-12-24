@@ -61,6 +61,8 @@ void loopBackEnd(void)
 
   loopCheckHeater();  // temperature monitor
 
+  loopCheckKlipperState();  // Klipper state and heartbeat monitor
+
   // handle a print from (remote) onboard media, if any
   if (infoMachineSettings.onboardSD == ENABLED)
     loopPrintFromOnboard();
